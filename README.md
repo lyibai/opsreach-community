@@ -29,7 +29,7 @@
 3. 测试：`./build.sh relay linux && cd server && python -m pytest -q tests`，系统依赖见 `.github/workflows/ci.yml`。
 
 ## 参与
-欢迎提 Issue 和 PR。只接受宽松许可的依赖，新增依赖要更新 [THIRD_PARTY.md](THIRD_PARTY.md)；修改界面文字要同时补 `server/app/lang/en.json`。安全问题请按 [SECURITY.md](SECURITY.md) 私下报告，不要公开提 Issue。
+欢迎提 Issue 和 PR，做法见 [CONTRIBUTING.md](CONTRIBUTING.md)；首次提交 PR 要签署 [贡献者许可协议](CLA.md)。安全问题请按 [SECURITY.md](SECURITY.md) 私下报告，不要公开提 Issue。
 
 已知限制见 [docs/设计说明.md](docs/设计说明.md) 第 7 节。命令规则是防误操作和留痕的手段，不是权限边界。
 
