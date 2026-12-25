@@ -1,0 +1,11 @@
+/deps/
+/dist/
+/data/
+*.pyc
+__pycache__/
+.venv/
+*.env
+!*.example.env
+node_modules/
+.pytest_cache/
+/spool/

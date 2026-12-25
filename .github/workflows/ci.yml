@@ -1,0 +1,78 @@
+# 构建全部程序、跑全部测试；在真实 Windows 上做受控端冒烟；main 上 VERSION 变化时自动发布
+name: ci
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go/go.mod, cache-dependency-path: go/go.sum }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq g++-mingw-w64-x86-64-posix nasm cmake libx11-dev libxext-dev libxtst-dev libxfixes-dev libxdamage-dev libxrandr-dev
+      - uses: actions/cache@v4
+        with: { path: "deps/linux\ndeps/windows", key: "deps-${{ hashFiles('build.sh') }}" }
+      - run: ./build.sh
+      - run: cd go && go vet ./... && go test ./... && GOOS=windows CGO_ENABLED=0 go build -o ../dist/relay.exe ./cmd/relay
+      - uses: actions/upload-artifact@v4
+        with: { name: dist, path: dist, retention-days: 7 }
+  test:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: chmod +x dist/*linux* && sudo apt-get update -qq && sudo apt-get install -y -qq xvfb openbox xterm x11-utils xclip imagemagick openssh-server fonts-dejavu fonts-noto-cjk pulseaudio pulseaudio-utils redis-server postgresql mariadb-server freerdp2-x11 tigervnc-viewer tigervnc-standalone-server tigervnc-tools xrdp libxtst6 libxdamage1 && sudo systemctl disable --now xrdp xrdp-sesman
+      - run: pip install -q -r server/requirements.txt pytest playwright numpy pillow && playwright install chrome chromium
+      - run: cd server && python -m pytest -q tests
+      - run: sudo -E env "PATH=$PATH" python server/tests/install_e2e.py
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: shots, path: /tmp/shots, retention-days: 3 }
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q -r server/requirements.txt
+      - run: python server/tests/smoke.py dist/opsreach-agent.exe
+        env: { PYTHONUTF8: "1" }
+      - run: python server/tests/install_e2e.py
+        env: { PYTHONUTF8: "1" }
+      - name: 系统服务安装与卸载
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "$env:ProgramData\OpsReach" | Out-Null
+          '{"server":"http://127.0.0.1:1","id":"x","key":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}' | Set-Content "$env:ProgramData\OpsReach\agent.json"
+          & dist\opsreach-agent.exe install; Start-Sleep 6
+          Get-Service OpsReachAgent | Format-List; $p = Get-CimInstance Win32_Process -Filter "Name='opsreach-agent.exe'"; $p | Select-Object ProcessId,SessionId,CommandLine | Format-Table -AutoSize
+          if (-not ($p | Where-Object { $_.CommandLine -like '* run *' })) { throw '服务没有在用户会话里拉起工作进程' }
+          & dist\opsreach-agent.exe uninstall; if (Get-Service OpsReachAgent -ErrorAction SilentlyContinue) { throw '服务没有卸载' }
+  release:
+    needs: [build, test, windows]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          V=v$(cat VERSION); gh release view $V >/dev/null 2>&1 && { echo "$V 已发布"; exit 0; }
+          rm -f dist/relay.exe; chmod +x dist/*linux* ; (cd dist && rm -f SHA256SUMS && sha256sum * > SHA256SUMS)
+          tar czf opsreach-$V.tar.gz --exclude=.git --exclude=.github --transform "s,^\.,opsreach-$V," . 2>/dev/null || [ $? = 1 ]
+          gh release create $V opsreach-$V.tar.gz dist/opsreach-agent.exe dist/opsreach-agent-linux dist/opsreach-agent-linux-lite dist/opsreach-agent-linux-arm64 dist/SHA256SUMS -t "$V" -n "部署：下载 opsreach-$V.tar.gz，解压后按 docs/部署手册.md 执行。"

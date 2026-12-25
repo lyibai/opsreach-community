@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>登录</title>
+<link rel="icon" href="/s/icon-192.png"><link rel="apple-touch-icon" href="/s/icon-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials"><meta name="theme-color" content="#f3f8ff"><link rel="stylesheet" href="/s/login.css?v=__V__"></head>
+<body><canvas id="bg" aria-hidden="true"></canvas>
+<button id="lang" type="button" class="lk" lang="en">English</button>
+<main class="card"><h1 id="title">登录</h1><p id="msg" role="alert" hidden></p>
+<form id="f1"><label>账号<input id="u" name="username" autocorrect="off" autocomplete="username webauthn" autocapitalize="none" spellcheck="false" required></label>
+<label>密码<input id="p" name="password" type="password" autocomplete="current-password" required></label>
+<button class="pri" type="submit">登录</button></form>
+<form id="f2" hidden><label>验证码或恢复码<input id="c" inputmode="numeric" autocomplete="one-time-code" maxlength="24" required></label><button class="pri" type="submit">验证</button><button type="button" id="back">返回</button></form>
+<form id="f3" hidden><p class="hint">首次登录或密码被重置后，需要先设置新密码（同时含字母和数字）。</p><label>当前密码<input id="o" type="password" autocomplete="current-password" required></label><label>新密码<input id="n" type="password" autocomplete="new-password" minlength="8" required></label><label>再输一次<input id="n2" type="password" autocomplete="new-password" required></label><button class="pri" type="submit">保存并进入</button></form>
+<form id="f4" hidden><label>账号<input id="ru" autocomplete="username" required></label><label>密码<input id="rp" type="password" autocomplete="new-password" minlength="8" required></label><button class="pri" type="submit">提交注册</button><button type="button" id="back2">返回</button></form>
+<form id="f5" hidden><p class="hint" id="ih"></p><label>账号<input id="iu" autocomplete="username" readonly></label><label>新密码<input id="i1" type="password" autocomplete="new-password" required></label><label>再输一次<input id="i2" type="password" autocomplete="new-password" required></label><button class="pri" type="submit">保存并登录</button></form>
+<div id="alt"><span class="or">或</span><button id="pk" type="button">使用通行密钥登录</button><button id="reg" type="button" class="lk" hidden>注册账号</button></div>
+</main><script src="/s/login.js?v=__V__"></script></body></html>
